@@ -1,1 +1,3 @@
-import './config/env.js'
+import { startServer } from './server.js'
+
+startServer()
