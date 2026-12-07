@@ -6,6 +6,8 @@ import morgan from 'morgan'
 import { env } from './config/env.js'
 import { notFound } from './middlewares/not-found.js'
 import { errorHandler } from './middlewares/error-handler.js'
+import { requestIdMiddleware } from './middlewares/request-id.js'
+import { ApiResponse } from './shared/utils/api-response.js'
 
 const app = express()
 
@@ -20,8 +22,20 @@ app.use(morgan('dev'))
 app.use(express.json()) // parse incoming json request bodies
 app.use(express.urlencoded({ extended: true })) // parse nested objects
 
+app.use(requestIdMiddleware)
+
 app.get('/health', (req, res) => {
-  res.status(200).json({ status: 'OK', message: 'API is running' })
+  res.status(200).json(
+    new ApiResponse(
+      200,
+      'API is running',
+      {
+        status: 'healthy',
+        uptime: process.uptime(),
+      },
+      req.requestId,
+    ),
+  )
 })
 
 app.use(notFound)
