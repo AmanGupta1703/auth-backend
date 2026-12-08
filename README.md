@@ -1,131 +1,143 @@
-# Auth Backend
+# 🔐 Auth Backend
 
-A TypeScript-based authentication and authorization backend built with
-Node.js, Express, and MongoDB.
+**Secure. Scalable. Professional. --- one commit at a time.**
 
-This project is being developed as a professional, modular backend
-rather than a basic starter template. The intended request flow is:
+![Project overview artwork](docs/assets/auth-backend-overview.png)
 
-**Route → Middleware → Controller → Service → Repository → Database**
+[![Node.js](https://img.shields.io/badge/Node.js-26-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)](https://expressjs.com/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-9-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
+[![License](https://img.shields.io/badge/Status-In%20Development-8B5CF6)](#-project-status)
 
-The project is being built incrementally, with an emphasis on separation
-of concerns, validation, centralized error handling, and maintainable
-architecture.
+_An evolving authentication and authorization backend built with
+Node.js, Express, TypeScript, and MongoDB._
 
-## Tech stack
+---
 
-- **Runtime:** Node.js
-- **Language:** TypeScript
-- **Framework:** Express 5
-- **Database:** MongoDB
-- **ODM:** Mongoose
-- **Environment validation:** Zod
-- **Security middleware:** Helmet
-- **Cross-origin requests:** CORS
-- **HTTP request logging:** Morgan
-- **Development runner:** tsx
-- **Linting:** ESLint
-- **Formatting:** Prettier
+## 🚀 What's this project?
 
-## Current implementation
+This is a standalone backend project with a professional, modular
+architecture in mind. The goal is to build a maintainable authentication
+and authorization system while learning the engineering decisions behind
+it.
 
-### 1. Project configuration
-
-- Configured the project to use ECMAScript modules.
-- Set up TypeScript with NodeNext module resolution and strict
-  type-checking.
-- Enabled stricter checks, including `noUncheckedIndexedAccess` and
-  `exactOptionalPropertyTypes`.
-- Added development, build, type-check, lint, and formatting scripts.
-- Configured the local development startup to run linting and
-  formatting checks before starting the server.
-
-### 2. Environment configuration and validation
-
-Environment variables are loaded and validated centrally using Zod.
-
-The current configuration validates:
-
-- `NODE_ENV` against the supported environments: `development`,
-  `production`, and `test`.
-- `PORT` as an integer from 1 to 65535.
-- `MONGODB_URI` as a non-empty MongoDB connection URI.
-- `CORS_ORIGIN` as an HTTP or HTTPS URL.
-
-Create a local `.env` file before starting the application. It is
-intentionally excluded from version control.
-
-Example:
-
-```env
-NODE_ENV=development
-PORT=3000
-MONGODB_URI=mongodb://127.0.0.1:27017/auth-backend
-CORS_ORIGIN=http://localhost:5173
-```
-
-Use the actual connection URI and frontend origin for your environment.
-Do not commit secrets or the real `.env` file.
-
-### 3. Express application setup
-
-The Express application is configured separately from the server
-startup.
-
-The application currently uses:
-
-- Helmet for common HTTP security headers.
-- CORS with a configured origin and credentials support.
-- Morgan for HTTP request logging during development.
-- Express JSON body parsing.
-- Express URL-encoded body parsing.
-
-### 4. Database connection and server startup
-
-- MongoDB is connected through a dedicated database connection module.
-- The server waits for the database connection before listening for
-  HTTP requests.
-- Startup failures are logged and cause the process to exit with a
-  failure status.
-- The HTTP server is created using Node's `node:http` module.
-
-Successful startup currently reports messages similar to:
+The intended request flow is:
 
 ```text
-[DATABASE] Connected successfully
-[SERVER] Listening on port 3000
+Client → Routes → Middleware → Controllers → Services → Repositories → MongoDB
 ```
 
-### 5. Health endpoint
+The registration service and user repository are implemented and tested. The HTTP registration route is planned.
 
-A `GET /health` endpoint is available to confirm that the API is
-running.
+## 🧰 Tech stack
 
-It returns a standardized success response containing:
+| Technology        | Role                               |
+| ----------------- | ---------------------------------- |
+| Node.js           | JavaScript runtime                 |
+| TypeScript        | Type-safe application code         |
+| Express 5         | HTTP server framework              |
+| MongoDB           | Database                           |
+| Mongoose 9        | MongoDB object modelling           |
+| Argon2            | Password hashing and verification  |
+| Zod               | Environment validation             |
+| Helmet            | HTTP security headers              |
+| CORS              | Cross-origin request configuration |
+| Morgan            | HTTP request logging               |
+| tsx               | TypeScript development runner      |
+| ESLint + Prettier | Code quality and formatting        |
 
-- `success`
-- `statusCode`
-- `message`
-- `data` (including the health status and process uptime)
-- `meta` (timestamp and request ID)
+## ✅ What we've built so far
 
-### 6. Request ID middleware
+- [x] ESM + TypeScript project configuration with strict checks
+- [x] ESLint and Prettier setup
+- [x] Environment variable validation with Zod
+- [x] Express application and middleware setup
+- [x] MongoDB connection module
+- [x] Database-first server startup
+- [x] `GET /health` endpoint
+- [x] Request ID middleware using UUIDs
+- [x] Express `Request` type augmentation for `requestId`
+- [x] Generic standardized success response
+- [x] Centralized `ApiError` class
+- [x] Not-found middleware
+- [x] Centralized error-handling middleware
+- [x] Consistent error responses with timestamp and request ID
+- [x] Verified custom `401` and unexpected `500` error paths
 
-A middleware generates a UUID for each incoming request and attaches it
-to the Express request object as `req.requestId`.
+- [x] User schema, user repository, and registration service
+- [x] Argon2 password hashing and MongoDB integration tests
 
-The Express `Request` interface is extended through a declaration file
-under `src/types/express.d.ts`, so TypeScript recognizes this property
-throughout the application.
+## 🔐 Registration service
 
-The request ID is included in API response metadata. It will also be
-useful for correlating requests with application logs as logging is
-developed further.
+`registerUser` accepts an email, a password, and an optional full name. It calls `findUserByEmail` first. If an account exists, it throws an `ApiError` with status 409 before hashing the password. Otherwise, it awaits `hashPassword` and passes the hash to `createUser`.
 
-### 7. Standardized API success responses
+The user schema requires an email and password, lowercases the email, declares a unique email index, and maintains timestamps. The repository stores the hash in the `password` field, which ordinary queries omit by default. The service explicitly returns the saved user’s string `id`, normalized `email`, and `fullName` when supplied.
 
-The shared `ApiResponse<T>` class provides a consistent structure for
-successful responses:
+## 🏗️ Architecture at a glance
+
+```mermaid
+flowchart TD
+    Client --> Routes
+    Routes --> Middleware
+    Middleware --> Controllers
+    Controllers --> Services
+    Services --> Repositories
+    Repositories --> MongoDB
+```
+
+The separation keeps HTTP concerns, business rules, and database
+operations from becoming tangled. In particular, controllers should not
+communicate directly with MongoDB.
+
+## 📁 Current project structure
+
+```text
+src/
+├── config/
+│   └── env.ts
+├── database/
+│   └── connect.ts
+├── middlewares/
+│   ├── error-handler.ts
+│   ├── not-found.ts
+│   └── request-id.ts
+├── modules/
+│   ├── auth/
+│   │   ├── auth.service.ts
+│   │   ├── auth.service.test.ts
+│   │   ├── password.ts
+│   │   └── password.test.ts
+│   └── users/
+│       ├── user.model.ts
+│       ├── user.model.test.ts
+│       └── user.repository.ts
+├── shared/
+│   ├── errors/
+│   │   └── api-error.ts
+│   └── utils/
+│       └── api-response.ts
+├── types/
+│   └── express.d.ts
+├── app.ts
+├── server.ts
+└── index.ts
+
+.env                 # Local only; do not commit
+.env.example         # Safe environment-variable template
+.gitignore
+package.json
+tsconfig.json
+```
+
+Session management and authorization modules are planned.
+
+## 📦 API response format
+
+### Successful response
+
+The generic `ApiResponse<T>` class provides a consistent response
+envelope:
 
 ```json
 {
@@ -143,23 +155,10 @@ successful responses:
 }
 ```
 
-The `data` property is generic, allowing different endpoints to return
-different data types while retaining the same response structure.
+### Error response
 
-### 8. Centralized error handling
-
-A shared `ApiError` class represents application errors. It currently
-contains:
-
-- `message`
-- `statusCode`
-- `isOperational`
-- optional `details`
-
-An Express error-handling middleware handles both `ApiError` instances
-and unexpected errors.
-
-Both types of errors use a consistent response structure:
+Both expected `ApiError` instances and unexpected errors use a
+consistent structure:
 
 ```json
 {
@@ -173,146 +172,122 @@ Both types of errors use a consistent response structure:
 }
 ```
 
-Unexpected errors return HTTP 500 with a generic message rather than
-exposing the original internal error message.
+Unexpected errors return a generic `500` message rather than exposing
+internal error details to the client.
 
-The error handler has been tested with both a custom 401 `ApiError` and
-an unexpected error. Temporary test routes were used for verification
-and should not remain in the application.
-
-A not-found middleware handles requests that do not match any registered
-route.
-
-## Project structure
-
-The project is being organized around configuration, middleware, shared
-utilities, and feature modules. The structure below describes the areas
-established so far and the intended locations for upcoming modules. Some
-future directories may not exist yet.
-
-```text
-src/
-├── config/
-│   └── env.ts
-├── database/
-│   └── connect.ts
-├── middlewares/
-│   ├── error-handler.ts
-│   ├── not-found.ts
-│   └── request-id.ts
-├── shared/
-│   ├── errors/
-│   │   └── api-error.ts
-│   └── utils/
-│       └── api-response.ts
-├── types/
-│   └── express.d.ts
-├── app.ts
-├── server.ts
-└── index.ts
-
-.env
-.env.example
-.gitignore
-package.json
-tsconfig.json
-```
-
-Feature modules such as `auth`, `users`, `sessions`, and `authorization`
-are planned for later development. The controller, service, and
-repository layers will keep HTTP handling, business logic, and database
-access separate.
-
-## Available scripts
-
-Run these commands from the project root:
-
----
-
-Command Purpose
-
----
-
-`npm run dev` Run the development server with
-`tsx watch`; the `predev` hook runs
-lint and formatting checks first.
-
-`npm run build` Compile TypeScript into JavaScript.
-
-`npm run typecheck` Run TypeScript checks without
-emitting files.
-
-`npm run lint` Run ESLint.
-
-`npm run format` Format project files with Prettier.
-
-`npm run format:check` Check formatting without modifying
-files.
------------------------------------------------------------------------
-
-## Getting started
+## ⚙️ Getting started
 
 ### Prerequisites
 
 - Node.js and npm
 - A running MongoDB instance or a MongoDB connection URI
 
-### Setup
+### 1. Clone the repository
 
-1.  Clone the repository.
+```bash
+git clone https://github.com/AmanGupta1703/auth-backend.git
+cd auth-backend
+```
 
-2.  Install dependencies:
+### 2. Install dependencies
 
-    ```bash
-    npm install
-    ```
+```bash
+npm install
+```
 
-3.  Create a `.env` file in the project root and configure the required
-    environment variables.
+### 3. Configure environment variables
 
-4.  Start the development server:
+Create a `.env` file in the project root:
 
-    ```bash
-    npm run dev
-    ```
+```env
+NODE_ENV=development
+PORT=3000
+MONGODB_URI=mongodb://127.0.0.1:27017/auth-backend
+CORS_ORIGIN=http://localhost:5173
+```
 
-5.  Open `http://localhost:3000/health` to check the health endpoint.
-    Adjust the port if your `.env` uses a different value.
+Adjust the MongoDB URI and CORS origin for your environment. The `.env`
+file contains local configuration and secrets, so keep it out of version
+control.
 
-## Development principles
+### 4. Start the development server
 
-The project is being built with these principles in mind:
+```bash
+npm run dev
+```
 
-- Keep controllers focused on HTTP request and response handling.
-- Put business logic in services.
-- Keep database access in repositories rather than directly in
-  controllers.
-- Validate configuration at startup.
-- Use centralized error handling instead of repeating error responses
-  across routes.
-- Keep successful and failed API responses consistent.
-- Include request IDs to support request tracing.
-- Avoid exposing internal error details to API clients.
-- Add and verify functionality incrementally.
+The `predev` hook runs lint and formatting checks before the development
+server starts.
 
-## Planned work
+### 5. Check the health endpoint
 
-The following are future milestones, not features already implemented:
+Open `http://localhost:3000/health` or run:
 
-- Authentication and user modules.
-- Repository and service layers.
-- Password hashing and credential verification.
-- Access-token and refresh-token lifecycle.
-- Session management, refresh-token rotation, and reuse detection.
-- Role-based access control and permissions.
-- Structured application logging, including request correlation and
-  sensitive-data redaction.
-- Automated tests and additional security hardening.
+```bash
+curl http://localhost:3000/health
+```
+
+## 🧪 Available scripts
+
+| Command                | Purpose                                                       |
+| ---------------------- | ------------------------------------------------------------- |
+| `npm run dev`          | Start the development server after lint and formatting checks |
+| `npm run build`        | Compile TypeScript                                            |
+| `npm run typecheck`    | Check types                                                   |
+| `npm run lint`         | Run ESLint                                                    |
+| `npm run format`       | Format files                                                  |
+| `npm run format:check` | Check formatting                                              |
+
+## 🧪 Running the tests
+
+Run these commands from the project root. The first two suites run without MongoDB.
+
+```bash
+npx tsx --test src/modules/users/user.model.test.ts
+npx tsx --test src/modules/auth/password.test.ts
+```
+
+Three model tests cover required email, lowercase email, and required password. One hashing test verifies the original password against the generated Argon2 hash.
+
+For the two registration integration tests, start a local MongoDB instance. The suite connects to `mongodb://127.0.0.1:27017/auth_backend_test`, uses a unique email per test, and cleans up its records afterward.
+
+```bash
+npx tsx --test src/modules/auth/auth.service.test.ts
+```
+
+The first integration test reads the saved user back, verifies the hash, and checks the exact public result. The second submits the same email twice in sequence, expects a 409 on the second attempt, and confirms that exactly one account exists.
+
+## 🛣️ The roadmap
+
+These are future milestones, not features already implemented:
+
+- [ ] Handle and test simultaneous registrations for the same email
+- [ ] Expose registration through an HTTP controller and route; implement login and credential verification
+- [ ] JWT access-token verification and signing
+- [ ] Refresh-token rotation and reuse detection
+- [ ] Session management and logout
+- [ ] Role-based access control and permissions
+- [ ] Structured application logging and request tracing
+- [ ] Rate limiting and additional security hardening
+- [ ] Extend test coverage as authentication endpoints are added
+
+## 🧠 Engineering principles
+
+- **Separation of concerns:** keep controllers, services, and
+  repositories focused.
+- **Validate early:** fail fast when environment configuration is
+  invalid.
+- **Centralize errors:** avoid duplicating error-response logic across
+  routes.
+- **Trace requests:** attach a request ID to each request and
+  response.
+- **Protect internals:** don't expose unexpected error details to API
+  clients.
+- **Build incrementally:** implement, test, review, and commit in
+  small milestones.
 
 ---
 
-**Project status:** Application bootstrap, configuration validation,
-database startup, health checking, request IDs, standardized success
-responses, not-found handling, and centralized error responses are in
-place. Authentication and authorization functionality is the next major
-phase.
+### ✨ Build it. Secure it. Ship it.
+
+_Built with curiosity, coffee, and one commit at a time._ 🚀
