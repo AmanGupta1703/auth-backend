@@ -1,3 +1,5 @@
+import mongoose from 'mongoose'
+
 import { ApiError } from '../../shared/errors/api-error.js'
 import { createUser, findUserByEmail } from '../users/user.repository.js'
 import { hashPassword } from './password.js'
@@ -17,16 +19,30 @@ async function registerUser(user: RegisterUserInput) {
 
   const passwordHash = await hashPassword(user.password)
 
-  const createdUser = await createUser({
-    email: user.email,
-    passwordHash,
-    ...(user.fullName !== undefined && { fullName: user.fullName }),
-  })
+  try {
+    const createdUser = await createUser({
+      email: user.email,
+      passwordHash,
+      ...(user.fullName !== undefined && { fullName: user.fullName }),
+    })
 
-  return {
-    id: createdUser._id.toString(),
-    email: createdUser.email,
-    ...(createdUser.fullName !== undefined && { fullName: user.fullName }),
+    return {
+      id: createdUser._id.toString(),
+      email: createdUser.email,
+      ...(createdUser.fullName !== undefined && {
+        fullName: createdUser.fullName,
+      }),
+    }
+  } catch (error) {
+    if (
+      error instanceof mongoose.mongo.MongoServerError &&
+      error.code === 11000 &&
+      error.keyPattern &&
+      'email' in error.keyPattern
+    ) {
+      throw new ApiError('Email is already in use', 409)
+    }
+    throw error
   }
 }
 

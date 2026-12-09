@@ -63,3 +63,27 @@ test('registering the same email twice rejects with 409 and leaves one user', as
 
   assert.equal(await User.countDocuments({ email }), 1)
 })
+
+test('concurrent registrations for the same email create one user and reject one with 409', async (t) => {
+  const email = `concurrent-${randomUUID()}@example.com`
+  const input = { email, password: 'test-only-password' }
+
+  t.after(async () => {
+    await User.deleteMany({ email })
+  })
+
+  const results = await Promise.allSettled([
+    registerUser(input),
+    registerUser(input),
+  ])
+
+  const successes = results.filter((result) => result.status === 'fulfilled')
+  const failure = results.find((result) => result.status === 'rejected')
+
+  assert.equal(successes.length, 1)
+  assert.ok(failure, 'Expected one registration to fail')
+  assert.ok(failure.reason instanceof ApiError)
+  assert.equal(failure.reason.statusCode, 409)
+  assert.equal(failure.reason.message, 'Email is already in use')
+  assert.equal(await User.countDocuments({ email }), 1)
+})
