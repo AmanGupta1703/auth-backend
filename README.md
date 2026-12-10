@@ -10,10 +10,10 @@
 [![MongoDB](https://img.shields.io/badge/MongoDB-9-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
 [![License](https://img.shields.io/badge/Status-In%20Development-8B5CF6)](#-project-status)
 
-_An evolving authentication and authorization backend built with
-Node.js, Express, TypeScript, and MongoDB._
+*An evolving authentication and authorization backend built with
+Node.js, Express, TypeScript, and MongoDB.*
 
----
+------------------------------------------------------------------------
 
 ## 🚀 What's this project?
 
@@ -28,51 +28,80 @@ The intended request flow is:
 Client → Routes → Middleware → Controllers → Services → Repositories → MongoDB
 ```
 
-The registration service and user repository are implemented and tested. The HTTP registration route is planned.
+The registration service and user repository are implemented and tested. The HTTP registration route validates the incoming JSON and passes the parsed data to the service.
 
 ## 🧰 Tech stack
 
-| Technology        | Role                               |
-| ----------------- | ---------------------------------- |
-| Node.js           | JavaScript runtime                 |
-| TypeScript        | Type-safe application code         |
-| Express 5         | HTTP server framework              |
-| MongoDB           | Database                           |
-| Mongoose 9        | MongoDB object modelling           |
-| Argon2            | Password hashing and verification  |
-| Zod               | Environment validation             |
-| Helmet            | HTTP security headers              |
-| CORS              | Cross-origin request configuration |
-| Morgan            | HTTP request logging               |
-| tsx               | TypeScript development runner      |
-| ESLint + Prettier | Code quality and formatting        |
+| Technology | Role |
+|---|---|
+| Node.js | JavaScript runtime |
+| TypeScript | Type-safe application code |
+| Express 5 | HTTP server framework |
+| MongoDB | Database |
+| Mongoose 9 | MongoDB object modelling |
+| Argon2 | Password hashing and verification |
+| Zod | Environment validation |
+| Helmet | HTTP security headers |
+| CORS | Cross-origin request configuration |
+| Morgan | HTTP request logging |
+| tsx | TypeScript development runner |
+| ESLint + Prettier | Code quality and formatting |
 
 ## ✅ What we've built so far
 
-- [x] ESM + TypeScript project configuration with strict checks
-- [x] ESLint and Prettier setup
-- [x] Environment variable validation with Zod
-- [x] Express application and middleware setup
-- [x] MongoDB connection module
-- [x] Database-first server startup
-- [x] `GET /health` endpoint
-- [x] Request ID middleware using UUIDs
-- [x] Express `Request` type augmentation for `requestId`
-- [x] Generic standardized success response
-- [x] Centralized `ApiError` class
-- [x] Not-found middleware
-- [x] Centralized error-handling middleware
-- [x] Consistent error responses with timestamp and request ID
-- [x] Verified custom `401` and unexpected `500` error paths
+-   [x] ESM + TypeScript project configuration with strict checks
+-   [x] ESLint and Prettier setup
+-   [x] Environment variable validation with Zod
+-   [x] Express application and middleware setup
+-   [x] MongoDB connection module
+-   [x] Database-first server startup
+-   [x] `GET /health` endpoint
+-   [x] Request ID middleware using UUIDs
+-   [x] Express `Request` type augmentation for `requestId`
+-   [x] Generic standardized success response
+-   [x] Centralized `ApiError` class
+-   [x] Not-found middleware
+-   [x] Centralized error-handling middleware
+-   [x] Consistent error responses with timestamp and request ID
+-   [x] Verified custom `401` and unexpected `500` error paths
 
-- [x] User schema, user repository, and registration service
-- [x] Argon2 password hashing and MongoDB integration tests
+-   [x] User schema, user repository, and registration service
+-   [x] Argon2 password hashing and MongoDB integration tests
+
+-   [x] Registration endpoint with Zod request validation
+-   [x] Duplicate-email handling for sequential and concurrent requests
+
+## 🔑 Register an account
+
+Send JSON to `POST /api/v1/auth/register`. The controller validates the body before calling the registration service.
+
+| Field | Rules |
+|---|---|
+| `email` | Required. Trim surrounding whitespace, convert to lowercase, then validate the email format. |
+| `password` | Required string with a length of 8–128. Whitespace is preserved. |
+| `fullName` | Optional string. When supplied, it must contain at least one character after trimming. |
+
+From Windows PowerShell, with the development server on port 3000:
+
+```powershell
+curl.exe --% -i -X POST http://localhost:3000/api/v1/auth/register -H "Content-Type: application/json" --data-raw "{\"email\":\"register-demo@example.com\",\"password\":\"test-only-password\",\"fullName\":\"Registration Test\"}"
+```
+
+| HTTP status | Message | When it occurs |
+|---|---|---|
+| `201 Created` | User registered successfully | A new account was saved. The response’s `data` contains the string `id`, normalized `email`, and `fullName` when supplied. |
+| `400 Bad Request` | Invalid registration data | A field fails validation. Try omitting the password. |
+| `409 Conflict` | Email is already in use | The email is already registered. Repeating a successful request exercises this path. |
+
+Responses include a timestamp and request ID in `meta`.
 
 ## 🔐 Registration service
 
 `registerUser` accepts an email, a password, and an optional full name. It calls `findUserByEmail` first. If an account exists, it throws an `ApiError` with status 409 before hashing the password. Otherwise, it awaits `hashPassword` and passes the hash to `createUser`.
 
 The user schema requires an email and password, lowercases the email, declares a unique email index, and maintains timestamps. The repository stores the hash in the `password` field, which ordinary queries omit by default. The service explicitly returns the saved user’s string `id`, normalized `email`, and `fullName` when supplied.
+
+When two requests pass the initial lookup, MongoDB’s unique email index enforces uniqueness at insert time. The service maps an email duplicate-key error to the same 409 used by the lookup. Other database errors propagate.
 
 ## 🏗️ Architecture at a glance
 
@@ -104,6 +133,9 @@ src/
 │   └── request-id.ts
 ├── modules/
 │   ├── auth/
+│   │   ├── auth.controller.ts
+│   │   ├── auth.controller.test.ts
+│   │   ├── auth.validation.ts
 │   │   ├── auth.service.ts
 │   │   ├── auth.service.test.ts
 │   │   ├── password.ts
@@ -179,8 +211,8 @@ internal error details to the client.
 
 ### Prerequisites
 
-- Node.js and npm
-- A running MongoDB instance or a MongoDB connection URI
+-   Node.js and npm
+-   A running MongoDB instance or a MongoDB connection URI
 
 ### 1. Clone the repository
 
@@ -229,65 +261,63 @@ curl http://localhost:3000/health
 
 ## 🧪 Available scripts
 
-| Command                | Purpose                                                       |
-| ---------------------- | ------------------------------------------------------------- |
-| `npm run dev`          | Start the development server after lint and formatting checks |
-| `npm run build`        | Compile TypeScript                                            |
-| `npm run typecheck`    | Check types                                                   |
-| `npm run lint`         | Run ESLint                                                    |
-| `npm run format`       | Format files                                                  |
-| `npm run format:check` | Check formatting                                              |
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start the development server after lint and formatting checks |
+| `npm run build` | Compile TypeScript |
+| `npm run typecheck` | Check types |
+| `npm run lint` | Run ESLint |
+| `npm run format` | Format files |
+| `npm run format:check` | Check formatting |
 
 ## 🧪 Running the tests
 
-Run these commands from the project root. The first two suites run without MongoDB.
+Run the model, password, and controller tests without MongoDB from the project root:
 
 ```bash
-npx tsx --test src/modules/users/user.model.test.ts
-npx tsx --test src/modules/auth/password.test.ts
+npx tsx --test src/modules/users/user.model.test.ts src/modules/auth/password.test.ts src/modules/auth/auth.controller.test.ts
 ```
 
-Three model tests cover required email, lowercase email, and required password. One hashing test verifies the original password against the generated Argon2 hash.
+The three model tests cover required fields and lowercase email. The password test verifies a generated hash. Nine validation tests cover accepted and rejected input, normalization, and whitespace handling. The controller test checks that a missing password raises the expected 400 error.
 
-For the two registration integration tests, start a local MongoDB instance. The suite connects to `mongodb://127.0.0.1:27017/auth_backend_test`, uses a unique email per test, and cleans up its records afterward.
+Point the service test connection at a dedicated MongoDB test database, then run:
 
 ```bash
 npx tsx --test src/modules/auth/auth.service.test.ts
 ```
 
-The first integration test reads the saved user back, verifies the hash, and checks the exact public result. The second submits the same email twice in sequence, expects a 409 on the second attempt, and confirms that exactly one account exists.
+The three integration tests check the saved hash and public return fields, a second signup with an existing email, and two overlapping signups using the same email. Both duplicate scenarios produce one successful registration, one 409, and one saved account.
 
 ## 🛣️ The roadmap
 
 These are future milestones, not features already implemented:
 
-- [ ] Handle and test simultaneous registrations for the same email
-- [ ] Expose registration through an HTTP controller and route; implement login and credential verification
-- [ ] JWT access-token verification and signing
-- [ ] Refresh-token rotation and reuse detection
-- [ ] Session management and logout
-- [ ] Role-based access control and permissions
-- [ ] Structured application logging and request tracing
-- [ ] Rate limiting and additional security hardening
-- [ ] Extend test coverage as authentication endpoints are added
+-   [ ] Implement login and credential verification
+-   [ ] JWT access-token verification and signing
+-   [ ] Refresh-token rotation and reuse detection
+-   [ ] Session management and logout
+-   [ ] Role-based access control and permissions
+-   [ ] Structured application logging and request tracing
+-   [ ] Rate limiting and additional security hardening
+-   [ ] Extend test coverage as authentication endpoints are added
 
 ## 🧠 Engineering principles
 
-- **Separation of concerns:** keep controllers, services, and
-  repositories focused.
-- **Validate early:** fail fast when environment configuration is
-  invalid.
-- **Centralize errors:** avoid duplicating error-response logic across
-  routes.
-- **Trace requests:** attach a request ID to each request and
-  response.
-- **Protect internals:** don't expose unexpected error details to API
-  clients.
-- **Build incrementally:** implement, test, review, and commit in
-  small milestones.
+-   **Separation of concerns:** keep controllers, services, and
+    repositories focused.
+-   **Validate early:** fail fast when environment configuration is
+    invalid.
+-   **Centralize errors:** avoid duplicating error-response logic across
+    routes.
+-   **Trace requests:** attach a request ID to each request and
+    response.
+-   **Protect internals:** don't expose unexpected error details to API
+    clients.
+-   **Build incrementally:** implement, test, review, and commit in
+    small milestones.
 
----
+------------------------------------------------------------------------
 
 ### ✨ Build it. Secure it. Ship it.
 
-_Built with curiosity, coffee, and one commit at a time._ 🚀
+*Built with curiosity, coffee, and one commit at a time.* 🚀
