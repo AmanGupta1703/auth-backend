@@ -8,11 +8,10 @@ import mongoose from 'mongoose'
 import { User } from '../users/user.model.js'
 import { registerUser } from './auth.service.js'
 import { ApiError } from '../../shared/errors/api-error.js'
+import { env } from '../../config/env.js'
 
 before(async () => {
-  await mongoose.connect(
-    'mongodb+srv://development-auth:MmctgqQDwPHh9Sxl@cluster0.uxzxsjq.mongodb.net',
-  )
+  await mongoose.connect(env.MONGODB_URI)
 })
 
 after(async () => {

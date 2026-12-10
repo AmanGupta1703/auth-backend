@@ -8,6 +8,7 @@ import { notFound } from './middlewares/not-found.js'
 import { errorHandler } from './middlewares/error-handler.js'
 import { requestIdMiddleware } from './middlewares/request-id.js'
 import { ApiResponse } from './shared/utils/api-response.js'
+import authRouter from './modules/auth/auth.routes.js'
 
 const app = express()
 
@@ -37,6 +38,8 @@ app.get('/health', (req, res) => {
     ),
   )
 })
+
+app.use('/api/v1/auth', authRouter)
 
 app.use(notFound)
 app.use(errorHandler)

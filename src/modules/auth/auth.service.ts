@@ -3,12 +3,7 @@ import mongoose from 'mongoose'
 import { ApiError } from '../../shared/errors/api-error.js'
 import { createUser, findUserByEmail } from '../users/user.repository.js'
 import { hashPassword } from './password.js'
-
-interface RegisterUserInput {
-  email: string
-  password: string
-  fullName?: string
-}
+import type { RegisterUserInput } from './auth.validation.js'
 
 async function registerUser(user: RegisterUserInput) {
   const existingUser = await findUserByEmail(user.email)
