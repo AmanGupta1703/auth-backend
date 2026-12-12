@@ -4,6 +4,10 @@ async function findUserByEmail(email: string) {
   return await User.findOne({ email })
 }
 
+async function findUserByEmailWithPassword(email: string) {
+  return await User.findOne({ email }).select('+password')
+}
+
 async function createUser(user: {
   email: string
   passwordHash: string
@@ -16,4 +20,4 @@ async function createUser(user: {
   })
 }
 
-export { findUserByEmail, createUser }
+export { findUserByEmail, createUser, findUserByEmailWithPassword }
