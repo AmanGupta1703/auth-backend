@@ -1,14 +1,14 @@
 # 🔐 Auth Backend
 
-**Secure. Scalable. Professional. --- one commit at a time.**
+**Building authentication one commit at a time.**
 
 ![Project overview artwork](docs/assets/auth-backend-overview.png)
 
 [![Node.js](https://img.shields.io/badge/Node.js-26-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)](https://expressjs.com/)
-[![MongoDB](https://img.shields.io/badge/MongoDB-9-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
-[![License](https://img.shields.io/badge/Status-In%20Development-8B5CF6)](#-project-status)
+[![MongoDB](https://img.shields.io/badge/MongoDB-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
+[![Status](https://img.shields.io/badge/Status-In%20Development-8B5CF6)](#-whats-this-project)
 
 *An evolving authentication and authorization backend built with
 Node.js, Express, TypeScript, and MongoDB.*
@@ -17,18 +17,9 @@ Node.js, Express, TypeScript, and MongoDB.*
 
 ## 🚀 What's this project?
 
-This is a standalone backend project with a professional, modular
-architecture in mind. The goal is to build a maintainable authentication
-and authorization system while learning the engineering decisions behind
-it.
+You can check server health with `GET /health` and create an account with `POST /api/v1/auth/register`.
 
-The intended request flow is:
-
-```text
-Client → Routes → Middleware → Controllers → Services → Repositories → MongoDB
-```
-
-The registration service and user repository are implemented and tested. The HTTP registration route validates the incoming JSON and passes the parsed data to the service.
+The [login service](#-login-service) verifies credentials and returns the user's public profile. The login endpoint, token issuance, and session management are still on the roadmap.
 
 ## 🧰 Tech stack
 
@@ -40,7 +31,7 @@ The registration service and user repository are implemented and tested. The HTT
 | MongoDB | Database |
 | Mongoose 9 | MongoDB object modelling |
 | Argon2 | Password hashing and verification |
-| Zod | Environment validation |
+| Zod | Environment and request validation |
 | Helmet | HTTP security headers |
 | CORS | Cross-origin request configuration |
 | Morgan | HTTP request logging |
@@ -64,12 +55,13 @@ The registration service and user repository are implemented and tested. The HTT
 -   [x] Centralized error-handling middleware
 -   [x] Consistent error responses with timestamp and request ID
 -   [x] Verified custom `401` and unexpected `500` error paths
-
 -   [x] User schema, user repository, and registration service
 -   [x] Argon2 password hashing and MongoDB integration tests
-
 -   [x] Registration endpoint with Zod request validation
 -   [x] Duplicate-email handling for sequential and concurrent requests
+-   [x] Login input schema and Argon2 password verification
+-   [x] Login service with a cached dummy hash and a shared error for invalid credentials
+-   [x] Seven passing service tests covering registration and login
 
 ## 🔑 Register an account
 
@@ -102,6 +94,16 @@ Responses include a timestamp and request ID in `meta`.
 The user schema requires an email and password, lowercases the email, declares a unique email index, and maintains timestamps. The repository stores the hash in the `password` field, which ordinary queries omit by default. The service explicitly returns the saved user’s string `id`, normalized `email`, and `fullName` when supplied.
 
 When two requests pass the initial lookup, MongoDB’s unique email index enforces uniqueness at insert time. The service maps an email duplicate-key error to the same 409 used by the lookup. Other database errors propagate.
+
+## 🔓 Login service
+
+`loginUser` accepts an email and password. The Zod schema `loginUserSchema` reuses the registration rules for both fields.
+
+1. `findUserByEmailWithPassword` uses `.select('+password')` to load the stored hash for this query. Ordinary user queries still omit it.
+2. `verifyPassword` checks the submitted password against the stored Argon2 hash. If the email is unknown, it checks a cached dummy hash so both paths perform password verification.
+3. Login succeeds only when the account exists **and** the password matches. Both an unknown email and an incorrect password raise `ApiError` with status `401` and the message `Invalid credentials`.
+
+On success, the service returns the same public fields as registration — a string `id`, the normalized `email`, and `fullName` when present. The password hash stays out of the result.
 
 ## 🏗️ Architecture at a glance
 
@@ -278,7 +280,9 @@ Run the model, password, and controller tests without MongoDB from the project r
 npx tsx --test src/modules/users/user.model.test.ts src/modules/auth/password.test.ts src/modules/auth/auth.controller.test.ts
 ```
 
-The three model tests cover required fields and lowercase email. The password test verifies a generated hash. Nine validation tests cover accepted and rejected input, normalization, and whitespace handling. The controller test checks that a missing password raises the expected 400 error.
+The model tests cover required fields and email normalization. The three password tests check that generated hashes verify correctly and that `verifyPassword` accepts the right password and rejects a wrong one. The registration controller test checks that a missing password raises a 400 error.
+
+The separate registration validation suite covers nine cases, including email normalization, password length, and whitespace handling.
 
 Point the service test connection at a dedicated MongoDB test database, then run:
 
@@ -286,13 +290,21 @@ Point the service test connection at a dedicated MongoDB test database, then run
 npx tsx --test src/modules/auth/auth.service.test.ts
 ```
 
-The three integration tests check the saved hash and public return fields, a second signup with an existing email, and two overlapping signups using the same email. Both duplicate scenarios produce one successful registration, one 409, and one saved account.
+All **seven service tests** passed in the latest run.
+
+| Scenario | Expected result |
+|---|---|
+| Register a new account | MongoDB stores a password hash and the service returns only public fields. |
+| Register the same email twice | The second attempt raises 409 and one account remains. |
+| Register the same email concurrently | One attempt succeeds, one raises 409, and one account remains. |
+| Log in with valid credentials | The result contains only the user's public fields. |
+| Submit an incorrect password | 401 · Invalid credentials |
+| Submit an unknown email | 401 · Invalid credentials |
+| Submit an unknown email with a password that matches the dummy hash | 401 · Invalid credentials |
 
 ## 🛣️ The roadmap
 
-These are future milestones, not features already implemented:
-
--   [ ] Implement login and credential verification
+-   [ ] Connect the login service to an Express controller and route
 -   [ ] JWT access-token verification and signing
 -   [ ] Refresh-token rotation and reuse detection
 -   [ ] Session management and logout
