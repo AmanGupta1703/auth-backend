@@ -6,7 +6,7 @@ import { verify } from 'argon2'
 import mongoose from 'mongoose'
 
 import { User } from '../users/user.model.js'
-import { registerUser } from './auth.service.js'
+import { registerUser, loginUser } from './auth.service.js'
 import { ApiError } from '../../shared/errors/api-error.js'
 import { env } from '../../config/env.js'
 
@@ -85,4 +85,86 @@ test('concurrent registrations for the same email create one user and reject one
   assert.equal(failure.reason.statusCode, 409)
   assert.equal(failure.reason.message, 'Email is already in use')
   assert.equal(await User.countDocuments({ email }), 1)
+})
+
+test('login returns only public user fields for valid credentials', async (t) => {
+  const email = `login-${randomUUID()}@example.com`
+  const password = 'test-only-password'
+  const fullName = 'Aman'
+
+  t.after(async () => {
+    await User.deleteOne({ email })
+  })
+
+  const registeredUser = await registerUser({
+    email,
+    password,
+    fullName,
+  })
+
+  const result = await loginUser({ email, password })
+
+  assert.deepEqual(result, {
+    id: registeredUser.id,
+    email,
+    fullName,
+  })
+})
+
+test('login rejects an incorrect password with 401', async (t) => {
+  const email = `login-${randomUUID()}@example.com`
+  const password = 'test-only-password'
+
+  t.after(async () => {
+    await User.deleteOne({ email })
+  })
+
+  await registerUser({ email, password })
+
+  await assert.rejects(
+    loginUser({
+      email,
+      password: 'incorrect-password',
+    }),
+    (error: unknown) => {
+      assert.ok(error instanceof ApiError)
+      assert.equal(error.statusCode, 401)
+      assert.equal(error.message, 'Invalid credentials')
+      return true
+    },
+  )
+})
+
+test('login rejects a nonexistent email with 401', async () => {
+  const email = `unknown-${randomUUID()}@example.com`
+
+  await assert.rejects(
+    loginUser({
+      email,
+      password: 'test-only-password',
+    }),
+    (error: unknown) => {
+      assert.ok(error instanceof ApiError)
+      assert.equal(error.statusCode, 401)
+      assert.equal(error.message, 'Invalid credentials')
+      return true
+    },
+  )
+})
+
+test('login rejects a nonexistent user even when the dummy password matches', async () => {
+  const email = `unknown-${randomUUID()}@example.com`
+
+  await assert.rejects(
+    loginUser({
+      email,
+      password: 'dummy-password-hash',
+    }),
+    (error: unknown) => {
+      assert.ok(error instanceof ApiError)
+      assert.equal(error.statusCode, 401)
+      assert.equal(error.message, 'Invalid credentials')
+      return true
+    },
+  )
 })

@@ -12,5 +12,12 @@ const registerUserSchema = z.object({
 
 type RegisterUserInput = z.infer<typeof registerUserSchema>
 
-export { registerUserSchema }
-export type { RegisterUserInput }
+const loginUserSchema = z.object({
+  email: emailSchema,
+  password: passwordSchema,
+})
+
+type LoginUserInput = z.infer<typeof loginUserSchema>
+
+export { registerUserSchema, loginUserSchema }
+export type { RegisterUserInput, LoginUserInput }

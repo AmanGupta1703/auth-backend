@@ -11,4 +11,15 @@ function verifyPassword(
   return verify(passwordHash, password)
 }
 
-export { hashPassword, verifyPassword }
+let dummyPasswordHash: Promise<string> | undefined
+function getDummyPasswordHash(): Promise<string> {
+  if (!dummyPasswordHash) {
+    dummyPasswordHash = hashPassword('dummy-password-hash').catch((error) => {
+      dummyPasswordHash = undefined
+      throw error
+    })
+  }
+  return dummyPasswordHash
+}
+
+export { hashPassword, verifyPassword, getDummyPasswordHash }
