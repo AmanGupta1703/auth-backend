@@ -61,7 +61,7 @@ The [login service](#-login-service) verifies credentials and returns the user's
 - [x] Duplicate-email handling for sequential and concurrent requests
 - [x] Login input schema and Argon2 password verification
 - [x] Login service with a cached dummy hash and a shared error for invalid credentials
-- [x] Seven passing service tests covering registration and login
+- [x] 23 tests across five files, all run with `npm test`
 
 ## 🔑 Register an account
 
@@ -135,16 +135,21 @@ src/
 │   └── request-id.ts
 ├── modules/
 │   ├── auth/
+│   │   ├── __tests__/
+│   │   │   ├── auth.controller.test.ts
+│   │   │   ├── auth.service.test.ts
+│   │   │   ├── auth.validation.test.ts
+│   │   │   └── password.test.ts
+│   │   ├── utils/
+│   │   │   └── password.ts
 │   │   ├── auth.controller.ts
-│   │   ├── auth.controller.test.ts
-│   │   ├── auth.validation.ts
+│   │   ├── auth.routes.ts
 │   │   ├── auth.service.ts
-│   │   ├── auth.service.test.ts
-│   │   ├── password.ts
-│   │   └── password.test.ts
+│   │   └── auth.validation.ts
 │   └── users/
+│       ├── __tests__/
+│       │   └── user.model.test.ts
 │       ├── user.model.ts
-│       ├── user.model.test.ts
 │       └── user.repository.ts
 ├── shared/
 │   ├── errors/
@@ -266,6 +271,7 @@ curl http://localhost:3000/health
 | Command                | Purpose                                                       |
 | ---------------------- | ------------------------------------------------------------- |
 | `npm run dev`          | Start the development server after lint and formatting checks |
+| `npm test`             | Run all tests, including MongoDB integration tests            |
 | `npm run build`        | Compile TypeScript                                            |
 | `npm run typecheck`    | Check types                                                   |
 | `npm run lint`         | Run ESLint                                                    |
@@ -274,23 +280,42 @@ curl http://localhost:3000/health
 
 ## 🧪 Running the tests
 
-Run the model, password, and controller tests without MongoDB from the project root:
+The suite has **23 tests across five files**. Each module keeps its tests in `__tests__/`. The `npm test` script runs Node's test runner with `tsx` and discovers files matching `src/**/*.test.ts`.
 
-```bash
-npx tsx --test src/modules/users/user.model.test.ts src/modules/auth/password.test.ts src/modules/auth/auth.controller.test.ts
+### Run all 23 tests
+
+The seven service tests create and delete users in the database selected by `MONGODB_URI`. Point it at a dedicated test database before running the suite. Setting `NODE_ENV=test` alone does not change the database.
+
+From the project root, with the environment variables configured above and a local MongoDB instance running, use a fresh PowerShell window for tests.
+
+```powershell
+$env:MONGODB_URI = "mongodb://127.0.0.1:27017/auth-backend-test"
+npm test
 ```
 
-The model tests cover required fields and email normalization. The three password tests check that generated hashes verify correctly and that `verifyPassword` accepts the right password and rejects a wrong one. The registration controller test checks that a missing password raises a 400 error.
+This sets the URI for that PowerShell session and leaves your `.env` file unchanged.
 
-The separate registration validation suite covers nine cases, including email normalization, password length, and whitespace handling.
+| Test file                 | Tests | Coverage                                   |
+| ------------------------- | ----- | ------------------------------------------ |
+| `auth.controller.test.ts` | 1     | Missing password during registration       |
+| `auth.validation.test.ts` | 9     | Input validation and normalization         |
+| `password.test.ts`        | 3     | Argon2 hashing and verification            |
+| `user.model.test.ts`      | 3     | Required fields and lowercase email        |
+| `auth.service.test.ts`    | 7     | Registration, concurrent signups and login |
 
-Point the service test connection at a dedicated MongoDB test database, then run:
+### Run the 16 tests that need no database
 
 ```bash
-npx tsx --test src/modules/auth/auth.service.test.ts
+node --import=tsx --test src/modules/auth/__tests__/auth.controller.test.ts src/modules/auth/__tests__/auth.validation.test.ts src/modules/auth/__tests__/password.test.ts src/modules/users/__tests__/user.model.test.ts
 ```
 
-All **seven service tests** passed in the latest run.
+### Run only the seven service tests
+
+Use the same test database configuration as the full suite.
+
+```bash
+node --import=tsx --test src/modules/auth/__tests__/auth.service.test.ts
+```
 
 | Scenario                                                            | Expected result                                                            |
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
