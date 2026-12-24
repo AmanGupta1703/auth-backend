@@ -3,8 +3,8 @@ import { test } from 'node:test'
 
 import type { Request, Response } from 'express'
 
-import { ApiError } from '../../shared/errors/api-error.js'
-import { registerUserController } from './auth.controller.js'
+import { ApiError } from '../../../shared/errors/api-error.js'
+import { registerUserController } from '../auth.controller.js'
 
 test('registration controller rejects a request with a missing password', async () => {
   const req = { body: { email: 'aman@example.com' } } as Request

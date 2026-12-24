@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Error as MongooseError } from 'mongoose'
 
-import { User } from './user.model.js'
+import { User } from '../user.model.js'
 
 test('a user must have an email', async () => {
   const user = new User({ password: 'test-only-password' })

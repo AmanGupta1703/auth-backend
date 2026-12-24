@@ -5,10 +5,10 @@ import { after, before, test } from 'node:test'
 import { verify } from 'argon2'
 import mongoose from 'mongoose'
 
-import { User } from '../users/user.model.js'
-import { registerUser, loginUser } from './auth.service.js'
-import { ApiError } from '../../shared/errors/api-error.js'
-import { env } from '../../config/env.js'
+import { User } from '../../users/user.model.js'
+import { registerUser, loginUser } from '../auth.service.js'
+import { ApiError } from '../../../shared/errors/api-error.js'
+import { env } from '../../../config/env.js'
 
 before(async () => {
   await mongoose.connect(env.MONGODB_URI)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { registerUserSchema } from './auth.validation.js'
+import { registerUserSchema } from '../auth.validation.js'
 
 const validUser = {
   email: 'aman@example.com',

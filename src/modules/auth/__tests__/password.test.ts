@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { verify } from 'argon2'
 
-import { hashPassword, verifyPassword } from './password.js'
+import { hashPassword, verifyPassword } from '../utils/password.js'
 
 test('hashPassword produces a hash that verifies against the original password', async () => {
   const password = 'example-password-for-testing'

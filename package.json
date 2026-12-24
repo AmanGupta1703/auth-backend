@@ -14,7 +14,8 @@
     "dev": "tsx watch src/index.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "predev": "npm run lint && npm run format:check"
+    "predev": "npm run lint && npm run format:check",
+    "test": "node --import=tsx --test \"src/**/*.test.ts\""
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

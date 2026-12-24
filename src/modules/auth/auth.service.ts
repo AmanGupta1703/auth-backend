@@ -10,7 +10,7 @@ import {
   getDummyPasswordHash,
   hashPassword,
   verifyPassword,
-} from './password.js'
+} from './utils/password.js'
 import type { LoginUserInput, RegisterUserInput } from './auth.validation.js'
 
 async function registerUser(user: RegisterUserInput) {
